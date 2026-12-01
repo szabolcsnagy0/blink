@@ -55,17 +55,20 @@ final class OverlayWindowController {
             panel.contentView = NSHostingView(
                 rootView: OverlayView(state: state, onSkip: { [weak self] in self?.onSkip() })
             )
-            panel.alphaValue = 0
             panel.orderFrontRegardless()
-            panel.animator().alphaValue = 1
             return panel
         }
         (panels.first { $0.screen == NSScreen.main } ?? panels.first)?.makeKey()
+        // Fade the content rather than the window: the behind-window blur only appears once a window is fully opaque.
+        DispatchQueue.main.async { [state] in
+            withAnimation(.easeOut(duration: 0.18)) { state.visible = true }
+        }
     }
 
     private func tearDown() {
         panels.forEach { $0.orderOut(nil) }
         panels.removeAll()
+        state.visible = false
     }
 }
 
