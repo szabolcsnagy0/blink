@@ -7,32 +7,47 @@ try? FileManager.default.createDirectory(at: output, withIntermediateDirectories
 let top = NSColor(srgbRed: 0.33, green: 0.47, blue: 0.71, alpha: 1)
 let bottom = NSColor(srgbRed: 0.11, green: 0.16, blue: 0.27, alpha: 1)
 
+/// Two mirrored curves that meet in a point on each side.
+func eyeShape(center: NSPoint, width: CGFloat, height: CGFloat) -> NSBezierPath {
+    let left = NSPoint(x: center.x - width / 2, y: center.y)
+    let right = NSPoint(x: center.x + width / 2, y: center.y)
+    // A cubic curve reaches three quarters of the way to its control points.
+    let lift = height / 2 / 0.75
+    let path = NSBezierPath()
+    path.move(to: left)
+    path.curve(
+        to: right,
+        controlPoint1: NSPoint(x: center.x - width * 0.22, y: center.y + lift),
+        controlPoint2: NSPoint(x: center.x + width * 0.22, y: center.y + lift)
+    )
+    path.curve(
+        to: left,
+        controlPoint1: NSPoint(x: center.x + width * 0.22, y: center.y - lift),
+        controlPoint2: NSPoint(x: center.x - width * 0.22, y: center.y - lift)
+    )
+    path.close()
+    return path
+}
+
+func circle(center: NSPoint, radius: CGFloat) -> NSBezierPath {
+    NSBezierPath(ovalIn: NSRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2))
+}
+
 func icon(size: CGFloat) -> NSImage {
     let image = NSImage(size: CGSize(width: size, height: size))
     image.lockFocus()
-    NSGraphicsContext.current?.imageInterpolation = .high
 
     let plate = NSRect(x: 0, y: 0, width: size, height: size).insetBy(dx: size * 0.09, dy: size * 0.09)
     let radius = plate.width * 0.2237
     NSGradient(colors: [top, bottom])?.draw(in: NSBezierPath(roundedRect: plate, xRadius: radius, yRadius: radius), angle: -90)
 
-    let config = NSImage.SymbolConfiguration(pointSize: size * 0.44, weight: .regular)
-    if let symbol = NSImage(systemSymbolName: "eye.fill", accessibilityDescription: nil)?
-        .withSymbolConfiguration(config) {
-        let white = NSImage(size: symbol.size, flipped: false) { rect in
-            NSColor.white.setFill()
-            rect.fill()
-            symbol.draw(in: rect, from: .zero, operation: .destinationIn, fraction: 1)
-            return true
-        }
-        let box = NSRect(
-            x: (size - white.size.width) / 2,
-            y: (size - white.size.height) / 2,
-            width: white.size.width,
-            height: white.size.height
-        )
-        white.draw(in: box)
-    }
+    let center = NSPoint(x: size / 2, y: size / 2)
+    NSColor.white.setFill()
+    eyeShape(center: center, width: size * 0.6, height: size * 0.36).fill()
+    bottom.setFill()
+    circle(center: center, radius: size * 0.125).fill()
+    NSColor.white.setFill()
+    circle(center: NSPoint(x: center.x + size * 0.045, y: center.y + size * 0.045), radius: size * 0.034).fill()
 
     image.unlockFocus()
     return image
