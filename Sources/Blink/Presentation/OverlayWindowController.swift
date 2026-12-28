@@ -7,7 +7,8 @@ final class OverlayWindowController {
 
     private let state = BreakState()
     private var panels: [NSPanel] = []
-    private var previousApp: NSRunningApplication?
+    /// The app that was frontmost when the overlay went up; nil while there is no overlay.
+    private(set) var coveredApp: NSRunningApplication?
 
     init() {
         NotificationCenter.default.addObserver(
@@ -25,7 +26,7 @@ final class OverlayWindowController {
         state.remaining = remaining
         state.total = total
         guard panels.isEmpty else { return }
-        previousApp = NSWorkspace.shared.frontmostApplication
+        coveredApp = NSWorkspace.shared.frontmostApplication
         NSApp.activate()
         build()
     }
@@ -33,8 +34,8 @@ final class OverlayWindowController {
     func hide() {
         guard !panels.isEmpty else { return }
         tearDown()
-        previousApp?.activate()
-        previousApp = nil
+        coveredApp?.activate()
+        coveredApp = nil
     }
 
     private func build() {

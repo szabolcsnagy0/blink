@@ -3,8 +3,8 @@ import BlinkCore
 
 @MainActor
 enum FullscreenMonitor {
-    static var isActive: Bool {
-        guard let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier,
+    static func isActive(for app: NSRunningApplication?) -> Bool {
+        guard let pid = app?.processIdentifier,
               let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
                 as? [[String: Any]]
         else { return false }

@@ -47,7 +47,11 @@ final class AppController: NSObject, NSApplicationDelegate {
         var signals: Set<Suppression> = []
         if lockMonitor.isLocked { signals.insert(.locked) }
         if settings.response(for: .inCall) != .noChange, CallMonitor.isActive { signals.insert(.inCall) }
-        if settings.response(for: .fullscreen) != .noChange, FullscreenMonitor.isActive { signals.insert(.fullscreen) }
+        // The overlay makes Blink frontmost, so judge the app it covers or the signal would drop mid-break.
+        let app = overlay.coveredApp ?? NSWorkspace.shared.frontmostApplication
+        if settings.response(for: .fullscreen) != .noChange, FullscreenMonitor.isActive(for: app) {
+            signals.insert(.fullscreen)
+        }
         return signals
     }
 
