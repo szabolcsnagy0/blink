@@ -13,8 +13,6 @@ A macOS menu bar app that reminds you to look away from the screen: every 20 min
 - Breaks are hidden from screen sharing. This was tested with ScreenCaptureKit on macOS 26; Apple does not guarantee it for every capture method.
 - Nothing leaves your Mac: the app makes no network connections.
 
-![The same break as a pill](docs/pill.jpg)
-
 ## Install
 
 Requires macOS 15 or later on Apple silicon.
