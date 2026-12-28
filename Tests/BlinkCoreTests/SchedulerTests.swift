@@ -42,7 +42,7 @@ private let settings = Settings(intervalMinutes: 1, breakSeconds: 10)
     #expect(scheduler.state == .running(remaining: 40))
 }
 
-@Test func pausingDuringABreakResumesTheBreak() {
+@Test func lockingDuringABreakResumesTheBreak() {
     var scheduler = Scheduler(settings: settings)
     scheduler.handle(.takeBreakNow)
     scheduler.handle(.suppression([.locked]))
@@ -114,6 +114,35 @@ func suppressionUsesItsConfiguredResponse(reason: Suppression) {
     scheduler.handle(.pause(until: .distantFuture))
     scheduler.handle(.resume)
     #expect(scheduler.state == .running(remaining: 40))
+}
+
+@Test func pausingDuringABreakEndsItAndResumesWithAFullInterval() {
+    var scheduler = Scheduler(settings: settings)
+    scheduler.handle(.takeBreakNow)
+    scheduler.advance(3)
+    scheduler.handle(.pause(until: .distantFuture))
+    #expect(scheduler.presentation == .none)
+    scheduler.handle(.resume)
+    #expect(scheduler.state == .running(remaining: 60))
+}
+
+@Test func pausingWhileABreakIsSuspendedResumesWithAFullInterval() {
+    var scheduler = Scheduler(settings: settings)
+    scheduler.handle(.takeBreakNow)
+    scheduler.handle(.suppression([.locked]))
+    scheduler.handle(.pause(until: .distantFuture))
+    scheduler.handle(.suppression([]))
+    scheduler.handle(.resume)
+    #expect(scheduler.state == .running(remaining: 60))
+}
+
+@Test func shorteningTheBreakClampsASuspendedBreak() {
+    var scheduler = Scheduler(settings: settings)
+    scheduler.handle(.takeBreakNow)
+    scheduler.handle(.suppression([.locked]))
+    scheduler.handle(.settings(Settings(intervalMinutes: 1, breakSeconds: 5)))
+    scheduler.handle(.suppression([]))
+    #expect(scheduler.state == .onBreak(remaining: 5))
 }
 
 @Test func shorteningTheIntervalClampsTheCountdown() {

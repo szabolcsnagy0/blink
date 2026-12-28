@@ -47,7 +47,7 @@ public struct Scheduler: Sendable, Equatable {
         case .skip:
             state = .running(remaining: settings.intervalSeconds)
         case let .pause(until):
-            state = .paused(remaining: remaining, until: until)
+            state = .paused(remaining: isOnBreak ? settings.intervalSeconds : remaining, until: until)
         case .resume:
             if case let .paused(remaining, _) = state { state = .running(remaining: remaining) }
         case let .settings(settings):
@@ -93,7 +93,16 @@ public struct Scheduler: Sendable, Equatable {
         case let .paused(remaining, until):
             state = .paused(remaining: min(remaining, settings.intervalSeconds), until: until)
         case let .suspended(phase, remaining):
-            state = .suspended(phase: phase, remaining: min(remaining, settings.intervalSeconds))
+            let limit = phase == .onBreak ? settings.breakSeconds : settings.intervalSeconds
+            state = .suspended(phase: phase, remaining: min(remaining, limit))
+        }
+    }
+
+    /// Pausing here ends the break, so what is left of it must not become the wait for the next one.
+    private var isOnBreak: Bool {
+        switch state {
+        case .onBreak, .suspended(phase: .onBreak, _): true
+        case .running, .paused, .suspended(phase: .running, _): false
         }
     }
 
