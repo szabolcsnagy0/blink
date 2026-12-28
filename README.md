@@ -1,31 +1,57 @@
 # Blink
 
-A macOS menu bar app that reminds you to look away from the screen. Every 20 minutes, rest your eyes for 20 seconds. Both numbers are configurable.
+A macOS menu bar app that reminds you to look away from the screen: every 20 minutes, rest your eyes for 20 seconds. It adapts to what you are doing, so a break doesn't cover your meeting or count down while the screen is locked. Written in Swift 6 with no dependencies.
 
-## Behaviour
+![A break shown as a full screen overlay with a countdown](docs/overlay.jpg)
 
-- The break shows as a dimmed full screen overlay, or as a small pill under the menu bar. Both are excluded from screen capture, so meeting participants never see them.
-- Any break can be skipped with a click or Esc.
-- Configure each event—screen lock, a camera or microphone in use, or a fullscreen app—to leave breaks unchanged, pause the timer, show a pill, or show an overlay.
-- When enabled, Blink pauses a playing fullscreen Google Chrome video during an overlay and resumes it afterwards; a video that was already paused is left alone. It asks for permission to control Chrome, and needs View > Developer > Allow JavaScript from Apple Events turned on in Chrome.
-- Manual pause for 30 minutes, an hour, or until tomorrow.
+## Features
 
-Every rule is configured in Settings. Nothing leaves the machine.
+- A break shows as a full screen overlay, or as a small pill under the menu bar. Skip it with a click, or with Esc on the overlay.
+- Choose what happens when the screen is locked, the camera or microphone is in use, or an app is fullscreen: no change, pause the timer, show a pill, or show an overlay.
+- Pause for 30 minutes, an hour, or until tomorrow.
+- Optionally pause a fullscreen Chrome video during an overlay and resume it afterwards.
+- Breaks are hidden from screen sharing. This was tested with ScreenCaptureKit on macOS 26; Apple does not guarantee it for every capture method.
+- Nothing leaves your Mac: the app makes no network connections.
 
-## Build
+![The same break as a pill](docs/pill.jpg)
 
-Requires macOS 15 and the Xcode Command Line Tools. No Xcode, no dependencies.
+## Install
+
+Requires macOS 15 or later on Apple silicon.
+
+1. Download `Blink.zip` from the [latest release](https://github.com/szabolcsnagy0/blink/releases/latest), unzip it and move `Blink.app` to Applications.
+2. Open it. macOS blocks it the first time, because the app is not notarized by Apple.
+3. Go to System Settings > Privacy & Security, scroll down and click Open Anyway.
+
+Blink then appears as an eye in the menu bar. Timing, style and rules are under Settings.
+
+To pause Chrome videos, turn the option on in Settings while Chrome is running, allow Blink to control Chrome when macOS asks, and turn on View > Developer > Allow JavaScript from Apple Events in Chrome. It only works when the break is an overlay, so change the fullscreen rule from "Show pill" to "Show overlay".
+
+## Build from source
+
+Requires the Command Line Tools or Xcode, version 26 or later.
 
 ```
+make test     # unit tests
 make app      # build/Blink.app
-make install  # copy it to /Applications
-make test     # scheduler unit tests
-make icon     # regenerate the app icon
+make install  # build, copy to /Applications and launch
 ```
 
-The app is not notarized: on first launch, open it from Finder with right click > Open. Run `make cert` once before installing: it creates a self-signed signing identity, so the permission to control Chrome survives rebuilds. Without it the build is ad-hoc signed and needs the grant again after every install.
+Run `make cert` once before installing if you use the Chrome option. It creates a local signing identity, so macOS remembers the permission across rebuilds.
 
-## Layout
+## How it works
 
-- `Sources/BlinkCore` — the scheduler. All timing policy as a value type driven by events, with no timers or system calls, so it is fully unit tested.
-- `Sources/Blink` — the app. AppKit for the status item and panels, SwiftUI for their content, one monitor per system signal.
+- `Sources/BlinkCore` holds the timing rules as a value type: events go in, a new state and what to show come out. It uses no timers or system calls, so the tests can run a 20 minute interval in no time.
+- `Sources/Blink` is the app around it. Once a second it reads the system signals, passes them to the core and draws the result, with AppKit for the windows and SwiftUI for their content.
+
+Camera and microphone use is read from device properties that say whether a device is running, so Blink needs no permission for it and never sees or hears anything.
+
+## Known limits
+
+- A headset that is both microphone and speaker can count as "in use" while it only plays music.
+- Videos embedded in another site are not paused, only those on the page itself.
+- Screen lock is detected through system notifications that Apple does not document.
+
+## Licence
+
+[MIT](LICENSE)

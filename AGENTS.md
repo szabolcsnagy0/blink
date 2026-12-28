@@ -9,8 +9,9 @@ macOS menu bar break reminder. Personal project, single user, no dependencies.
     make cert     # one-time: create and trust the local signing identity
     make test     # scheduler tests
     make icon     # regenerate Resources/AppIcon.icns
+    make zip      # build/Blink.zip for a release, ad-hoc signed
 
-Plain `swift test` fails: the Command Line Tools do not expose Testing.framework on the default search paths. `make test` passes the flags that find it.
+Plain `swift test` fails without Xcode: the Command Line Tools do not expose Testing.framework on the default search paths. `make test` passes the flags that find it.
 
 ## Architecture
 
